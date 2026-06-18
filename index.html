@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W杯TOTO">
+<meta name="theme-color" content="#1b5e20">
+<title>⚽ W杯TOTO収支</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+  background: #f0f4f0;
+  min-height: 100vh;
+  padding: 12px 10px 80px;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Title */
+.title-bar {
+  background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 60%, #388e3c 100%);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 16px rgba(27,94,32,0.25);
+}
+.title-bar .icon { font-size: 28px; }
+.title-bar h1 { color: #fff; font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+.title-bar p { color: #a5d6a7; font-size: 11px; margin-top: 2px; }
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  border: 1px solid #e8f5e9;
+}
+.stat-label { font-size: 9px; color: #78909c; font-weight: 600; margin-bottom: 4px; letter-spacing: 0.3px; }
+.stat-value { font-size: 15px; font-weight: 800; line-height: 1; }
+.stat-sub { font-size: 9px; color: #90a4ae; margin-top: 3px; }
+
+/* Budget inputs */
+.budget-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.budget-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e8f5e9;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.budget-label { font-size: 10px; color: #78909c; font-weight: 600; margin-bottom: 6px; }
+.budget-row { display: flex; align-items: center; gap: 4px; }
+.budget-row span { color: #78909c; font-size: 13px; }
+.budget-row input {
+  border: none; outline: none; width: 100%;
+  font-size: 15px; font-weight: 700; color: #1565c0;
+  font-family: inherit;
+}
+.budget-remain { font-size: 10px; margin-top: 4px; }
+
+/* Table area */
+.table-wrap {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  border: 1px solid #e8f5e9;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-header {
+  background: linear-gradient(90deg, #2e7d32, #43a047);
+  padding: 10px 10px;
+  display: grid;
+  grid-template-columns: 94px 1fr 68px 68px 60px 68px 68px 70px 26px;
+  gap: 4px;
+  min-width: 600px;
+}
+.table-header div { color: #c8e6c9; font-size: 9px; font-weight: 700; text-align: center; letter-spacing: 0.3px; }
+
+.table-row {
+  display: grid;
+  grid-template-columns: 94px 1fr 68px 68px 60px 68px 68px 70px 26px;
+  gap: 4px;
+  padding: 5px 10px;
+  border-bottom: 1px solid #f1f8e9;
+  align-items: center;
+  min-width: 600px;
+}
+.table-row:nth-child(even) { background: #f9fbe7; }
+.table-row input, .table-row select {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 4px;
+  font-size: 11px;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+}
+.table-row input:focus, .table-row select:focus {
+  border-color: #81c784;
+  background: #f1f8e9;
+}
+.pnl-cell { text-align: right; font-size: 11px; font-weight: 700; padding: 0 4px; }
+.del-btn {
+  background: none; border: none; cursor: pointer;
+  color: #ef9a9a; font-size: 16px; line-height: 1; padding: 0;
+  width: 100%; text-align: center;
+}
+
+/* Add button */
+.add-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(90deg, #2e7d32, #43a047);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  box-shadow: 0 2px 8px rgba(46,125,50,0.3);
+  margin-bottom: 8px;
+  font-family: inherit;
+}
+
+.footer { text-align: center; color: #bbb; font-size: 10px; margin-top: 8px; }
+
+/* Result colors */
+select.won { color: #2e7d32 !important; background: #e8f5e9 !important; font-weight: 700; }
+select.lost { color: #c62828 !important; background: #ffebee !important; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="title-bar">
+  <div class="icon">⚽</div>
+  <div>
+    <h1>W杯TOTO 収支管理</h1>
+    <p>FIFA World Cup 2026</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">購入総額</div>
+    <div class="stat-value" id="total-bought" style="color:#37474f">¥0</div>
+    <div class="stat-sub" id="count-label">0回購入</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">当選総額</div>
+    <div class="stat-value" id="total-won" style="color:#1565c0">¥0</div>
+    <div class="stat-sub" id="wins-label">0回当選</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">収　支</div>
+    <div class="stat-value" id="pnl-val">¥0</div>
+    <div class="stat-sub" id="rate-label">回収率 0.0%</div>
+  </div>
+</div>
+
+<div class="budget-grid">
+  <div class="budget-card">
+    <div class="budget-label">🎯 目標当選額</div>
+    <div class="budget-row"><span>¥</span><input type="number" id="target-input" placeholder="0" oninput="updateBudget()"></div>
+  </div>
+  <div class="budget-card">
+    <div class="budget-label">💰 月間予算</div>
+    <div class="budget-row"><span>¥</span><input type="number" id="budget-input" placeholder="0" oninput="updateBudget()"></div>
+    <div class="budget-remain" id="budget-remain"></div>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <div class="table-header">
+    <div>日付</div>
+    <div>対戦カード / クジ</div>
+    <div>方式</div>
+    <div>購入額(円)</div>
+    <div>予想</div>
+    <div>結果</div>
+    <div>当選額(円)</div>
+    <div>収支</div>
+    <div></div>
+  </div>
+  <div id="rows-container"></div>
+</div>
+
+<button class="add-btn" onclick="addRow()">＋ 行を追加</button>
+<div class="footer">⚽ データは端末に自動保存されます</div>
+
+<script>
+let rows = [];
+let nextId = 1;
+
+function fmt(n) {
+  return Math.abs(n).toLocaleString('ja-JP');
+}
+
+function save() {
+  try {
+    localStorage.setItem('toto_rows', JSON.stringify(rows));
+    localStorage.setItem('toto_budget', document.getElementById('budget-input').value);
+    localStorage.setItem('toto_target', document.getElementById('target-input').value);
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    const saved = localStorage.getItem('toto_rows');
+    if (saved) rows = JSON.parse(saved);
+    const b = localStorage.getItem('toto_budget');
+    const t = localStorage.getItem('toto_target');
+    if (b) document.getElementById('budget-input').value = b;
+    if (t) document.getElementById('target-input').value = t;
+  } catch(e) {}
+}
+
+function addRow(data) {
+  const id = nextId++;
+  const row = data || { id, date:'', match:'', type:'', bought:'', prediction:'', result:'', won:'', memo:'' };
+  row.id = id;
+  rows.push(row);
+  renderRow(row);
+  updateStats();
+}
+
+function renderRow(row) {
+  const container = document.getElementById('rows-container');
+  const div = document.createElement('div');
+  div.className = 'table-row';
+  div.id = 'row-' + row.id;
+
+  const resultClass = row.result === '当選' ? 'won' : row.result === 'ハズレ' ? 'lost' : '';
+
+  div.innerHTML = `
+    <input type="date" value="${row.date}" onchange="updateField(${row.id},'date',this.value)">
+    <input type="text" value="${row.match}" placeholder="例：日本 vs ドイツ" onchange="updateField(${row.id},'match',this.value)">
+    <select onchange="updateField(${row.id},'type',this.value)">
+      <option value="">-</option>
+      <option ${row.type==='単式'?'selected':''}>単式</option>
+      <option ${row.type==='複式'?'selected':''}>複式</option>
+      <option ${row.type==='フォーメーション'?'selected':''}>フォーメーション</option>
+      <option ${row.type==='ミニ'?'selected':''}>ミニ</option>
+      <option ${row.type==='その他'?'selected':''}>その他</option>
+    </select>
+    <input type="number" value="${row.bought}" placeholder="0" style="text-align:right;color:#1565c0;font-weight:600" onchange="updateField(${row.id},'bought',this.value)">
+    <input type="text" value="${row.prediction}" placeholder="1-0" style="text-align:center" onchange="updateField(${row.id},'prediction',this.value)">
+    <select class="${resultClass}" onchange="updateField(${row.id},'result',this.value);updateResultStyle(this)">
+      <option value="" ${row.result===''?'selected':''}>未定</option>
+      <option ${row.result==='当選'?'selected':''}>当選</option>
+      <option ${row.result==='ハズレ'?'selected':''}>ハズレ</option>
+    </select>
+    <input type="number" value="${row.won}" placeholder="0" style="text-align:right;color:#1b5e20;font-weight:600" onchange="updateField(${row.id},'won',this.value)">
+    <div class="pnl-cell" id="pnl-${row.id}">-</div>
+    <button class="del-btn" onclick="deleteRow(${row.id})">×</button>
+  `;
+  container.appendChild(div);
+  updatePnl(row.id);
+}
+
+function updateResultStyle(sel) {
+  sel.className = sel.value === '当選' ? 'won' : sel.value === 'ハズレ' ? 'lost' : '';
+}
+
+function updateField(id, field, value) {
+  const row = rows.find(r => r.id === id);
+  if (!row) return;
+  row[field] = value;
+  if (field === 'bought' || field === 'won') updatePnl(id);
+  updateStats();
+  save();
+}
+
+function updatePnl(id) {
+  const row = rows.find(r => r.id === id);
+  if (!row) return;
+  const el = document.getElementById('pnl-' + id);
+  if (!el) return;
+  const bought = parseFloat(row.bought) || 0;
+  const won = parseFloat(row.won) || 0;
+  const hasData = row.bought !== '';
+  if (!hasData) { el.textContent = '-'; el.style.color = '#ccc'; return; }
+  const pnl = won - bought;
+  el.textContent = (pnl >= 0 ? '+' : '') + '¥' + fmt(pnl);
+  el.style.color = pnl >= 0 ? '#2e7d32' : '#c62828';
+}
+
+function deleteRow(id) {
+  rows = rows.filter(r => r.id !== id);
+  const el = document.getElementById('row-' + id);
+  if (el) el.remove();
+  updateStats();
+  save();
+}
+
+function updateStats() {
+  const totalBought = rows.reduce((s,r) => s + (parseFloat(r.bought)||0), 0);
+  const totalWon = rows.reduce((s,r) => s + (parseFloat(r.won)||0), 0);
+  const count = rows.filter(r => r.date||r.match||r.bought).length;
+  const wins = rows.filter(r => r.result==='当選').length;
+  const pnl = totalWon - totalBought;
+  const rate = totalBought > 0 ? (totalWon/totalBought*100) : 0;
+
+  document.getElementById('total-bought').textContent = '¥' + fmt(totalBought);
+  document.getElementById('total-won').textContent = '¥' + fmt(totalWon);
+  document.getElementById('count-label').textContent = count + '回購入';
+  document.getElementById('wins-label').textContent = wins + '回当選';
+
+  const pnlEl = document.getElementById('pnl-val');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '-') + '¥' + fmt(pnl);
+  pnlEl.style.color = pnl >= 0 ? '#1b5e20' : '#b71c1c';
+
+  const rateEl = document.getElementById('rate-label');
+  rateEl.textContent = '回収率 ' + rate.toFixed(1) + '%';
+  rateEl.style.color = rate >= 100 ? '#1b5e20' : rate >= 50 ? '#e65100' : '#b71c1c';
+
+  updateBudget();
+}
+
+function updateBudget() {
+  const budget = parseFloat(document.getElementById('budget-input').value) || 0;
+  const totalBought = rows.reduce((s,r) => s + (parseFloat(r.bought)||0), 0);
+  const remainEl = document.getElementById('budget-remain');
+  if (budget > 0) {
+    const remain = budget - totalBought;
+    remainEl.textContent = '残り ¥' + fmt(remain);
+    remainEl.style.color = remain < 0 ? '#b71c1c' : '#2e7d32';
+  } else {
+    remainEl.textContent = '';
+  }
+  save();
+}
+
+// Init
+load();
+if (rows.length === 0) {
+  for (let i = 0; i < 5; i++) addRow();
+} else {
+  const savedRows = [...rows];
+  rows = [];
+  nextId = 1;
+  savedRows.forEach(r => {
+    const id = nextId++;
+    r.id = id;
+    rows.push(r);
+    renderRow(r);
+  });
+  updateStats();
+}
+</script>
+</body>
+</html>
